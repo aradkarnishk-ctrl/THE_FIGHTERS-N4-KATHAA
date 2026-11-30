@@ -360,16 +360,35 @@ function stripFences(text) {
 }
 
 /* ════════════════════════════════════════════════════
-   LLM CALLER  (Gemini default; OpenAI-compatible fallback)
+   LLM CALLER
+   Provider is chosen by AI_PROVIDER in .env:
+     groq    → Groq (OpenAI-compatible, api.groq.com)
+     openai  → OpenAI or any OpenAI-compatible endpoint
+     gemini  → Google Gemini (default if model starts with "gemini")
+   Auto-detection fallback: "gemini" in model name → Gemini,
+   otherwise → OpenAI-compatible.
 ════════════════════════════════════════════════════ */
 async function callLLM(sys, userPrompt, { json = false, maxTokens = 1024 } = {}) {
-  const model = process.env.AI_MODEL || 'gemini-2.0-flash';
-  const key   = process.env.AI_API_KEY;
+  const provider = (process.env.AI_PROVIDER || '').toLowerCase();
+  const model    = process.env.AI_MODEL || 'llama-3.3-70b-versatile';
+  const key      = process.env.AI_API_KEY;
 
-  if (model.startsWith('gemini')) {
+  // Explicit provider overrides auto-detection
+  if (provider === 'groq') {
+    return callOpenAICompat(key, model, sys, userPrompt, json, maxTokens,
+      'https://api.groq.com/openai/v1');
+  }
+  if (provider === 'openai') {
+    return callOpenAICompat(key, model, sys, userPrompt, json, maxTokens,
+      process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1');
+  }
+  if (provider === 'gemini' || model.startsWith('gemini')) {
     return callGemini(key, model, sys, userPrompt, json, maxTokens);
   }
-  return callOpenAI(key, model, sys, userPrompt, json, maxTokens);
+
+  // Auto-detect: Groq model names never start with "gemini"
+  return callOpenAICompat(key, model, sys, userPrompt, json, maxTokens,
+    process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1');
 }
 
 /* ── Gemini ── */
@@ -405,9 +424,9 @@ async function callGemini(key, model, sys, userPrompt, json, maxTokens) {
   return json ? tryParseJSON(text) : text;
 }
 
-/* ── OpenAI-compatible ── */
-async function callOpenAI(key, model, sys, userPrompt, json, maxTokens) {
-  const baseUrl = process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1';
+/* ── OpenAI-compatible (OpenAI, Groq, Together, Mistral…) ── */
+async function callOpenAICompat(key, model, sys, userPrompt, json, maxTokens,
+  baseUrl = 'https://api.openai.com/v1') {
   const url = `${baseUrl}/chat/completions`;
 
   const body = {
