@@ -515,24 +515,45 @@ body {
 }
 
 .mem-item-edit,
+.mem-item-save,
 .mem-item-delete {
   background: none;
   border: none;
   cursor: pointer;
   color: var(--text-muted);
   font-size: 0.8rem;
-  padding: 0.1rem 0.25rem;
+  padding: 0.1rem 0.3rem;
   border-radius: var(--radius-sm);
   transition: color var(--transition), background var(--transition);
-  min-height: unset;
+  min-height: 32px;
   font-family: var(--font-ui);
+  flex-shrink: 0;
 }
-.mem-item-edit:hover { color: var(--gold); background: var(--cream); }
-.mem-item-delete:hover { color: var(--danger); background: var(--cream); }
+.mem-item-edit:hover  { color: var(--gold);   background: var(--cream); }
+.mem-item-save:hover  { color: var(--terracotta); background: var(--cream); }
+.mem-item-delete:hover{ color: var(--danger);  background: var(--cream); }
 .mem-item-edit:focus-visible,
+.mem-item-save:focus-visible,
 .mem-item-delete:focus-visible {
   outline: 2px solid var(--terracotta);
   outline-offset: 1px;
+}
+
+/* Inline edit input inside memory list */
+.mem-item-input {
+  flex: 1;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: var(--text);
+  background: var(--white);
+  border: 2px solid var(--terracotta);
+  border-radius: var(--radius-sm);
+  padding: 0.2rem 0.5rem;
+  line-height: 1.4;
+}
+.mem-item-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(192,83,58,0.18);
 }
 
 .mem-empty {
@@ -741,6 +762,36 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+}
+
+/* ══════════════════════════════════════════════════════
+   NOISE TIP  (T26)
+   ══════════════════════════════════════════════════════ */
+.noise-tip {
+  background: var(--cream-dark);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.5rem 0.9rem;
+}
+
+.noise-summary {
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--gold);
+  cursor: pointer;
+  list-style: none;
+  padding: 0.2rem 0;
+}
+.noise-summary::-webkit-details-marker { display: none; }
+.noise-summary::before { content: '💡 '; }
+
+.noise-body {
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+  margin-top: 0.4rem;
 }
 
 /* ══════════════════════════════════════════════════════

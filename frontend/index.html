@@ -130,6 +130,15 @@
         <p id="error-empty-answer" class="error-msg" hidden aria-live="assertive">
           I don't see any words yet. Please try again or type.
         </p>
+
+        <!-- T26 noise tip — shown by JS when text looks garbled; never claims to detect noise -->
+        <details class="noise-tip" id="noise-tip" hidden>
+          <summary class="noise-summary">Having trouble with dictation?</summary>
+          <p class="noise-body">
+            Try a quieter place, shorter sentences, or type your answer directly.
+            You can always edit the text in the confirmation box before using it.
+          </p>
+        </details>
       </div>
     </section>
 
