@@ -538,21 +538,40 @@ function findUncertainNames(text) {
 /* ════════════════════════════════════════════════════
    CONFLICT CHECK  (T17)
    Uses the check_conflict API mode.
+   Only checks characters against characters (the most
+   likely meaningful conflict). Skips if lists are empty.
+   Adds a small delay between calls to avoid rate limits.
 ════════════════════════════════════════════════════ */
 async function checkAndMergeMemory(newMemory) {
-  const keys = MEM_KEYS;
+  // Only run conflict check on characters — the most user-visible category.
+  // For other categories, just merge (deduplication is enough).
+  const CONFLICT_KEYS = ['characters']; // extend if needed
+  const MERGE_KEYS    = ['relationships','places','events','openQuestions'];
 
-  for (const key of keys) {
+  // Merge non-conflict keys immediately
+  MERGE_KEYS.forEach(key => {
+    const incoming = newMemory[key] ?? [];
+    incoming.forEach(item => {
+      if (item && !state.memory[key].includes(item)) state.memory[key].push(item);
+    });
+  });
+
+  // Conflict-check characters with a 300 ms gap between calls
+  for (const key of CONFLICT_KEYS) {
     const incoming = newMemory[key] ?? [];
     const existing = state.memory[key] ?? [];
 
     for (const newItem of incoming) {
+      if (!newItem) continue;
       if (existing.includes(newItem)) continue;
 
-      // Check each existing item of same category for conflict
       let conflicted = false;
-      for (const oldItem of existing) {
+
+      // Only check against existing items (max 3 to stay under rate limit)
+      const toCheck = existing.slice(0, 3);
+      for (const oldItem of toCheck) {
         try {
+          await sleep(300); // 300 ms between Groq calls to avoid 429
           const result = await callAI('check_conflict', {
             existingFact: oldItem,
             newFact:      newItem,
@@ -560,12 +579,16 @@ async function checkAndMergeMemory(newMemory) {
           if (result?.conflict) {
             conflicted = true;
             await showConflictUI({ key, old: oldItem, new: newItem });
-            break; // resolved; loop continues with next item
+            break;
           }
         } catch {
-          // non-fatal: if conflict check fails, just merge
+          // 429 or other error — skip conflict check, just merge
+          state.memory[key].push(newItem);
+          conflicted = true;
+          break;
         }
       }
+
       if (!conflicted) {
         state.memory[key].push(newItem);
       }
@@ -574,6 +597,8 @@ async function checkAndMergeMemory(newMemory) {
 
   renderMemory();
 }
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 let _conflictResolve = null;
 

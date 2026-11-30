@@ -40,6 +40,21 @@ const LIMITS = {
   newFact: 500,
 };
 
+/* Simple in-memory rate limiter — prevents 429 floods on cheap modes */
+const _rateCounts = {};
+function checkRateLimit(mode, maxPerMinute = 15) {
+  const now    = Date.now();
+  const bucket = `${mode}:${Math.floor(now / 60000)}`;
+  _rateCounts[bucket] = (_rateCounts[bucket] ?? 0) + 1;
+  // Clean old buckets
+  Object.keys(_rateCounts).forEach(k => {
+    if (parseInt(k.split(':')[1], 10) < Math.floor(now / 60000) - 1) delete _rateCounts[k];
+  });
+  if (_rateCounts[bucket] > maxPerMinute) {
+    throw new Error(`Too many requests. Please wait a moment and try again.`);
+  }
+}
+
 function clamp(str, max) {
   if (typeof str !== 'string') return '';
   return str.slice(0, max);
@@ -285,6 +300,7 @@ async function modeProposeEdit(sys, payload) {
    Returns JSON { conflict: bool, description? }.
 ════════════════════════════════════════════════════ */
 async function modeCheckConflict(sys, payload) {
+  checkRateLimit('check_conflict', 12); // max 12 conflict checks per minute
   const factA = clamp(payload.existingFact ?? '', LIMITS.existingFact);
   const factB = clamp(payload.newFact      ?? '', LIMITS.newFact);
 
