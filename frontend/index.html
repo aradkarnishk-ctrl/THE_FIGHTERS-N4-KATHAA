@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Kathaa — Your story begins with your voice</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ───────────────────────────────────────────────
+       NOTICE BANNER (always visible per T6)
+  ─────────────────────────────────────────────────── -->
+  <div class="notice-banner" role="note" aria-live="polite">
+    Your story text is sent to an AI service.
+    <span id="demo-badge" class="demo-badge" hidden>Scripted demo — not live AI</span>
+  </div>
+
+  <!-- ───────────────────────────────────────────────
+       SCREENS (only one visible at a time)
+  ─────────────────────────────────────────────────── -->
+  <main id="app">
+
+    <!-- SCREEN: home -->
+    <section id="screen-home" class="screen active" aria-labelledby="home-heading">
+      <div class="screen-inner">
+        <h1 id="home-heading" class="logo-title">Kathaa</h1>
+        <p class="tagline">Your story begins with your voice.</p>
+
+        <div class="form-group" role="group" aria-labelledby="lang-label">
+          <label id="lang-label" class="field-label">Choose reply language</label>
+          <div class="lang-buttons">
+            <button class="lang-btn active" data-lang="en" aria-pressed="true">English</button>
+            <button class="lang-btn" data-lang="hi" aria-pressed="false">हिन्दी</button>
+            <button class="lang-btn" data-lang="hi-en" aria-pressed="false">Hinglish</button>
+          </div>
+        </div>
+
+        <div class="cta-stack">
+          <button class="btn-primary" id="btn-start">Start my story</button>
+          <button class="btn-secondary" id="btn-continue">Continue saved story</button>
+        </div>
+
+        <p class="subtext">
+          Wispr Flow (installed separately) lets you dictate into the text box below.
+          Typing works too — Wispr Flow needs setup and some taps to get going.
+        </p>
+      </div>
+    </section>
+
+    <!-- SCREEN: prompt (ask for story idea) -->
+    <section id="screen-prompt" class="screen" aria-labelledby="prompt-heading" hidden>
+      <div class="screen-inner">
+        <h2 id="prompt-heading" class="screen-title">Tell me a story idea.</h2>
+        <p class="screen-sub">It can be just one moment.</p>
+
+        <p class="helper-note">
+          Dictate with Wispr Flow (separate app, needs setup and some taps) or just type below.
+        </p>
+
+        <div class="input-group">
+          <label for="story-input" class="sr-only">Your story idea</label>
+          <textarea
+            id="story-input"
+            class="story-textarea"
+            rows="6"
+            placeholder="Type or dictate your idea here…"
+            aria-required="true"
+            autocomplete="off"
+          ></textarea>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-primary" id="btn-submit-idea">Next →</button>
+        </div>
+
+        <p id="error-empty" class="error-msg" hidden aria-live="assertive">
+          I don't see any words yet. Please try again or type.
+        </p>
+      </div>
+    </section>
+
+    <!-- SCREEN: confirm (reused for every answer) -->
+    <section id="screen-confirm" class="screen" aria-labelledby="confirm-heading" hidden>
+      <div class="screen-inner">
+        <h2 id="confirm-heading" class="screen-title">Is this what you meant?</h2>
+
+        <div class="confirm-box">
+          <label for="confirm-text" class="field-label">Your words</label>
+          <textarea
+            id="confirm-text"
+            class="story-textarea confirm-textarea"
+            rows="5"
+            aria-required="true"
+          ></textarea>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-primary" id="btn-use-this">Use this</button>
+          <button class="btn-secondary" id="btn-correct-it">Correct it</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN: follow-up question (Q1–Q3) -->
+    <section id="screen-question" class="screen" aria-labelledby="question-heading" hidden>
+      <div class="screen-inner">
+        <p class="step-indicator" id="step-indicator" aria-live="polite"></p>
+        <h2 id="question-heading" class="screen-title" id="question-text"></h2>
+
+        <p class="ai-reply-text" id="ai-question-text"></p>
+
+        <div class="input-group">
+          <label for="answer-input" class="sr-only">Your answer</label>
+          <textarea
+            id="answer-input"
+            class="story-textarea"
+            rows="5"
+            placeholder="Type or dictate your answer here…"
+            aria-required="true"
+            autocomplete="off"
+          ></textarea>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-primary" id="btn-submit-answer">Next →</button>
+          <button class="btn-ghost" id="btn-skip">Skip</button>
+          <button class="btn-ghost" id="btn-dont-know">I don't know</button>
+        </div>
+
+        <p id="error-empty-answer" class="error-msg" hidden aria-live="assertive">
+          I don't see any words yet. Please try again or type.
+        </p>
+      </div>
+    </section>
+
+    <!-- SCREEN: Story Memory + draft area -->
+    <section id="screen-story" class="screen" aria-labelledby="story-heading" hidden>
+      <div class="screen-inner wide">
+
+        <!-- Read-aloud area -->
+        <div class="read-aloud-bar">
+          <span id="ai-message" class="ai-message" aria-live="polite"></span>
+          <button class="btn-icon" id="btn-read-aloud" aria-label="Read aloud" title="Read aloud">
+            🔊
+          </button>
+        </div>
+        <p id="voice-unavailable" class="helper-note" hidden aria-live="polite">
+          No suitable voice found for read-aloud on this device.
+        </p>
+
+        <!-- Story Memory panel -->
+        <details class="memory-panel" id="memory-panel" open>
+          <summary class="panel-title">
+            <h2 id="story-heading" style="display:inline">Story Memory</h2>
+          </summary>
+          <div id="memory-content" class="memory-content">
+            <div class="memory-section">
+              <h3 class="mem-heading">Characters</h3>
+              <ul id="mem-characters" class="mem-list"></ul>
+            </div>
+            <div class="memory-section">
+              <h3 class="mem-heading">Relationships</h3>
+              <ul id="mem-relationships" class="mem-list"></ul>
+            </div>
+            <div class="memory-section">
+              <h3 class="mem-heading">Places</h3>
+              <ul id="mem-places" class="mem-list"></ul>
+            </div>
+            <div class="memory-section">
+              <h3 class="mem-heading">Events</h3>
+              <ul id="mem-events" class="mem-list"></ul>
+            </div>
+            <div class="memory-section">
+              <h3 class="mem-heading">Open questions</h3>
+              <ul id="mem-open" class="mem-list"></ul>
+            </div>
+          </div>
+        </details>
+
+        <!-- Conflict resolution UI -->
+        <div id="conflict-panel" class="conflict-panel" hidden aria-live="polite">
+          <h3 class="conflict-title">⚠ Conflict detected</h3>
+          <p class="conflict-desc" id="conflict-desc"></p>
+          <div class="conflict-choices">
+            <button class="btn-secondary" id="btn-keep-old">Keep original</button>
+            <button class="btn-primary" id="btn-keep-new">Use new version</button>
+          </div>
+        </div>
+
+        <!-- Draft area -->
+        <div class="draft-section" id="draft-section">
+          <div class="draft-header">
+            <h2 class="panel-title-plain">Your draft</h2>
+            <span id="draft-review-badge" class="review-badge" hidden>Needs review</span>
+          </div>
+          <div id="draft-box" class="draft-box" hidden>
+            <p id="draft-text" class="draft-text"></p>
+            <p class="word-count" id="word-count"></p>
+          </div>
+          <button class="btn-primary" id="btn-create-draft">Create draft</button>
+
+          <!-- Corrections -->
+          <div id="correction-section" class="correction-section" hidden>
+            <label for="correction-input" class="field-label">Suggest a correction</label>
+            <textarea
+              id="correction-input"
+              class="story-textarea"
+              rows="3"
+              placeholder="Describe what to change…"
+            ></textarea>
+            <button class="btn-secondary" id="btn-propose-edit">Propose change</button>
+          </div>
+
+          <!-- Proposed change accept/reject -->
+          <div id="proposed-change-panel" class="proposed-change-panel" hidden>
+            <h3 class="change-title">Proposed change</h3>
+            <div class="change-before">
+              <span class="change-label">Before</span>
+              <p id="change-before-text"></p>
+            </div>
+            <div class="change-after">
+              <span class="change-label">After</span>
+              <p id="change-after-text"></p>
+            </div>
+            <div class="btn-row">
+              <button class="btn-primary" id="btn-accept-change">Accept</button>
+              <button class="btn-secondary" id="btn-reject-change">Reject</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Save / delete -->
+        <div class="save-bar">
+          <button class="btn-primary" id="btn-save">Save story</button>
+          <button class="btn-danger" id="btn-delete-save" hidden>Delete saved story</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN: loading/spinner -->
+    <section id="screen-loading" class="screen" aria-labelledby="loading-label" hidden>
+      <div class="screen-inner center">
+        <div class="spinner" aria-hidden="true"></div>
+        <p id="loading-label" class="loading-text">Thinking…</p>
+        <button class="btn-ghost" id="btn-cancel-load" style="margin-top:1.5rem;">Cancel</button>
+      </div>
+    </section>
+
+    <!-- SCREEN: AI failure -->
+    <section id="screen-error" class="screen" aria-labelledby="error-heading" hidden>
+      <div class="screen-inner center">
+        <h2 id="error-heading" class="screen-title">Something went wrong</h2>
+        <p class="screen-sub" id="error-detail">The AI service couldn't respond. Your work is safe.</p>
+        <div class="btn-row">
+          <button class="btn-primary" id="btn-retry">Try again</button>
+          <button class="btn-secondary" id="btn-use-demo">Use Scripted demo</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
