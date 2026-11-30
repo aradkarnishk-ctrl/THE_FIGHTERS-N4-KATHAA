@@ -1,15 +1,16 @@
 /* ══════════════════════════════════════════════════════
-   KATHAA — app.js
-   Phase 1 deliverables:
-     T1  Design tokens (CSS)
-     T2  Home screen: lang choice, start, continue
-     T3  Prompt screen: large textarea, Wispr note
-     T4  Confirm step: editable text, Use this / Correct it
-     T5  App state object
-     T6  AI-service notice (HTML banner)
-     T7  Honest copy (no "hands-free", Wispr note)
-   Plus Phase 4 / Phase 5 scripted-demo & error handling
-   wired up so the click-through checkpoint works.
+   KATHAA — app.js  (Phase 2 / T8-T15)
+   T8  /api/ai calls: followup, extract_facts, draft,
+       propose_edit, check_conflict
+   T9  System prompt enforced server-side; story text
+       treated as content, never as instructions
+   T10 Exactly 3 follow-ups, in order, one at a time
+   T11 extract_facts returns validated JSON
+   T12 Draft 150-250 words, no invented content
+   T13 propose_edit returns before/after for Accept/Reject
+   T14 Server-side validation (see server.js)
+   T15 On network/AI error: keep input, show "Try again"
+       Scripted demo offered only as labelled fallback
    ══════════════════════════════════════════════════════ */
 
 'use strict';
@@ -99,26 +100,33 @@ async function callAI(mode, payload) {
   if (state.demoMode) return callDemoAI(mode, payload);
 
   const controller = new AbortController();
-  const tid = setTimeout(() => controller.abort(), 20000);
+  // 22 s client-side timeout — slightly longer than server's 18 s
+  const tid = setTimeout(() => controller.abort(), 22000);
 
   try {
     const res = await fetch(`${API_BASE}/api/ai`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      // T15: confirmed work is in state, not in this payload — it is never lost
       body: JSON.stringify({ mode, language: state.language, ...payload }),
       signal: controller.signal,
     });
     clearTimeout(tid);
 
     if (!res.ok) {
-      const txt = await res.text().catch(() => '');
-      throw new Error(`AI error ${res.status}: ${txt}`);
+      // Try to surface a human-readable message from the server
+      let msg = `The AI service returned an error (${res.status}).`;
+      try {
+        const body = await res.json();
+        if (body?.error) msg = body.error;
+      } catch { /* ignore */ }
+      throw new Error(msg);
     }
 
     return await res.json();
   } catch (err) {
     clearTimeout(tid);
-    if (err.name === 'AbortError') throw new Error('Request timed out. Please try again.');
+    if (err.name === 'AbortError') throw new Error('The request timed out. Your work is safe — please try again.');
     throw err;
   }
 }
@@ -349,10 +357,14 @@ function showLoading(msg = 'Thinking…', context = null) {
 
 /* ─────────────────────────────────────────────────────
    ERROR SCREEN  (T15)
+   • Keeps the user's input (it stays in state.pendingText
+     and in the textarea — we do NOT clear it on error)
+   • Shows "Try again" and "Use Scripted demo"
+   • Confirmed work is never modified
 ───────────────────────────────────────────────────── */
 function showError(detail) {
   document.getElementById('error-detail').textContent =
-    detail || "The AI service couldn't respond. Your work is safe.";
+    detail || "The AI service couldn't respond. Your work is safe — please try again.";
   showScreen('screen-error');
 }
 
@@ -607,13 +619,21 @@ function boot() {
 
 async function checkBackend() {
   try {
-    const res = await fetch(`${API_BASE}/api/health`, { signal: AbortSignal.timeout(4000) });
-    if (!res.ok) throw new Error();
-  } catch {
-    // Backend unreachable — show demo offer inline (not forced)
-    console.info('Kathaa: backend unreachable. Scripted demo available.');
-    // The error screen offers the demo; we don't auto-redirect here
-    // so confirmed work is never lost (T15).
+    const res = await fetch(`${API_BASE}/api/health`, { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) throw new Error(`health ${res.status}`);
+    // Backend is up — nothing to do
+  } catch (err) {
+    // Backend unreachable at page load.
+    // T15: Do NOT auto-activate demo (would hide confirmed work).
+    // Surface a dismissible note on the home screen instead.
+    console.info('Kathaa: backend unreachable at startup.', err.message);
+    const banner = document.querySelector('.notice-banner');
+    if (banner && !state.confirmedIdea) {
+      const note = document.createElement('span');
+      note.style.cssText = 'margin-left:.6rem;font-weight:700;';
+      note.textContent = '⚠ AI service unreachable — Scripted demo available on error.';
+      banner.appendChild(note);
+    }
   }
 }
 
